@@ -1,4 +1,4 @@
-import { ARENA_WIDTH, ARENA_HEIGHT, stoneBlocks } from "./environment.js";
+import { ARENA_WIDTH, ARENA_HEIGHT, getStoneBlocks } from "./environment.js";
 
 /**
  * Player Boat state and physics (Phase 4)
@@ -25,7 +25,7 @@ export function createBoat(x = 130, y = 270) {
  * @param {{x: number, y: number}} worldGravity - Normalized tilt/gravity vector (-1..1)
  * @param {number} dt - Delta time in seconds
  */
-export function updateBoat(boat, worldGravity, dt) {
+export function updateBoat(boat, worldGravity, dt, level = 1) {
   // Apply world gravity acceleration + subtle pond water current
   const currentX = Math.sin(boat.buoyancyPhase * 0.5) * 6;
   const currentY = Math.cos(boat.buoyancyPhase * 0.4) * 4;
@@ -66,7 +66,7 @@ export function updateBoat(boat, worldGravity, dt) {
   }
 
   // Resolve collisions against stone borders & islands
-  for (const block of stoneBlocks) {
+  for (const block of getStoneBlocks(level)) {
     resolveCircleRectCollision(boat, block);
   }
 

@@ -190,7 +190,7 @@ function update(dt) {
     while (diff < -Math.PI) diff += Math.PI * 2;
     state.visualTiltAngle += diff * Math.min(1, dt * 10);
 
-    updateBoat(state.boat, { x: grav.x, y: grav.y }, dt);
+    updateBoat(state.boat, { x: grav.x, y: grav.y }, dt, state.currentLevel);
     updateMechanisms(state.mechanisms, state.boat, dt);
     updateTutorialMessage();
 
@@ -361,7 +361,7 @@ function render() {
     ctx.rotate(tiltWobble);
     ctx.translate(-width / 2, -height / 2);
 
-    renderPondEnvironment(ctx, width, height, elapsed);
+    renderPondEnvironment(ctx, width, height, elapsed, state.currentLevel);
     renderMechanisms(ctx, state.mechanisms, width, height);
     renderBoat(ctx, state.boat, width, height, elapsed);
     ctx.restore();

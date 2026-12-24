@@ -7,16 +7,31 @@
 export const ARENA_WIDTH = 960;
 export const ARENA_HEIGHT = 540;
 
-export const stoneBlocks = [
-  // Outer perimeter stone border segments (top, bottom, left, right)
+const basePerimeterStones = [
   { x: 0, y: 0, w: 960, h: 36, moss: true },
   { x: 0, y: 504, w: 960, h: 36, moss: true },
   { x: 0, y: 36, w: 36, h: 468, moss: false },
   { x: 924, y: 36, w: 36, h: 468, moss: false },
-  // Inner stone islands / dividers
-  { x: 250, y: 150, w: 110, h: 44, moss: true },
-  { x: 590, y: 340, w: 120, h: 44, moss: true },
 ];
+
+export function getStoneBlocks(level = 1) {
+  if (level === 1) {
+    return [
+      ...basePerimeterStones,
+      { x: 250, y: 150, w: 110, h: 44, moss: true },
+      { x: 590, y: 340, w: 120, h: 44, moss: true },
+    ];
+  }
+
+  // Level 2+: Narrower winding water channels and tighter puzzle routes
+  return [
+    ...basePerimeterStones,
+    { x: 210, y: 36, w: 40, h: 250, moss: true },
+    { x: 375, y: 240, w: 40, h: 264, moss: true },
+    { x: 545, y: 36, w: 40, h: 230, moss: true },
+    { x: 700, y: 290, w: 40, h: 214, moss: true },
+  ];
+}
 
 const woodenPlatforms = [
   // Starting dock
@@ -231,7 +246,7 @@ function drawGoalLotusGear(ctx, x, y, elapsed) {
  * Render the complete single-screen clockwork pond environment,
  * scaled to fit cleanly inside the current canvas dimensions.
  */
-export function renderPondEnvironment(ctx, width, height, elapsed) {
+export function renderPondEnvironment(ctx, width, height, elapsed, level = 1) {
   const scale = Math.min(width / ARENA_WIDTH, height / ARENA_HEIGHT);
   const offsetX = (width - ARENA_WIDTH * scale) / 2;
   const offsetY = (height - ARENA_HEIGHT * scale) / 2;
@@ -274,7 +289,7 @@ export function renderPondEnvironment(ctx, width, height, elapsed) {
   }
 
   // 6. Stone borders & islands
-  for (const block of stoneBlocks) {
+  for (const block of getStoneBlocks(level)) {
     drawStoneBlock(ctx, block);
   }
 
