@@ -10,9 +10,11 @@ const screens = {
   MENU: document.getElementById("menu-screen"),
   LEVEL_SELECT: document.getElementById("level-select-screen"),
   INSTRUCTIONS: document.getElementById("instructions-screen"),
+  VICTORY: document.getElementById("victory-screen"),
 };
 const hudBar = document.getElementById("hud-bar");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const tutorialBanner = document.getElementById("tutorial-banner");
 const soundStatus = document.getElementById("sound-status");
 const btnSound = document.getElementById("btn-sound");
 const btnHudSound = document.getElementById("btn-hud-sound");
@@ -38,6 +40,8 @@ const state = {
   mechanisms: createMechanisms(),
   gravityDir: "DOWN",
   visualTiltAngle: 0,
+  hasTiltedOnce: false,
+  levelCompleted: false,
 };
 
 // Clockwork pond background entities
@@ -78,9 +82,27 @@ function setScreen(nextScreen) {
     state.mechanisms = createMechanisms(state.currentLevel);
     state.gravityDir = "DOWN";
     state.visualTiltAngle = 0;
+    state.hasTiltedOnce = false;
+    state.levelCompleted = false;
+    updateTutorialMessage();
   }
+
+  tutorialBanner.classList.toggle("hidden", !isPlaying);
 }
 
+function updateTutorialMessage() {
+  if (state.currentLevel !== 1) {
+    tutorialBanner.textContent = `Stage ${state.currentLevel}: Reach the glowing lotus dock!`;
+    return;
+  }
+  if (state.boat.x > 640) {
+    tutorialBanner.textContent = "Destination Dock: Steer into the glowing lotus gear to win!";
+  } else if (state.hasTiltedOnce) {
+    tutorialBanner.textContent = "Clockwork Obstacle: Time your glide past the moving platform.";
+  } else {
+    tutorialBanner.textContent = "Tilt Gravity: Press Arrow Keys or WASD to guide the boat.";
+  }
+}
 function toggleSound() {
   state.soundEnabled = !state.soundEnabled;
   const label = state.soundEnabled ? "On" : "Off";
@@ -115,6 +137,15 @@ function bindUI() {
   });
 
   document.getElementById("btn-hud-menu").addEventListener("click", () => {
+    setScreen("MENU");
+  });
+
+  document.getElementById("btn-next-level").addEventListener("click", () => {
+    state.currentLevel = Math.min(6, state.currentLevel + 1);
+    setScreen("PLAYING");
+  });
+
+  document.getElementById("btn-victory-menu").addEventListener("click", () => {
     setScreen("MENU");
   });
 
@@ -161,11 +192,13 @@ function update(dt) {
 
     updateBoat(state.boat, { x: grav.x, y: grav.y }, dt);
     updateMechanisms(state.mechanisms, state.boat, dt);
+    updateTutorialMessage();
 
     // Check destination dock goal (x: 815, y: 270)
     const distToGoal = Math.hypot(state.boat.x - 815, state.boat.y - 270);
-    if (distToGoal < 32) {
-      hudLevelLabel.textContent = `Stage ${state.currentLevel} Complete!`;
+    if (distToGoal < 32 && !state.levelCompleted) {
+      state.levelCompleted = true;
+      setScreen("VICTORY");
     }
   }
 }
@@ -362,18 +395,22 @@ function handleKeyDown(e) {
     case "ArrowUp":
     case "KeyW":
       state.gravityDir = "UP";
+      state.hasTiltedOnce = true;
       break;
     case "ArrowDown":
     case "KeyS":
       state.gravityDir = "DOWN";
+      state.hasTiltedOnce = true;
       break;
     case "ArrowLeft":
     case "KeyA":
       state.gravityDir = "LEFT";
+      state.hasTiltedOnce = true;
       break;
     case "ArrowRight":
     case "KeyD":
       state.gravityDir = "RIGHT";
+      state.hasTiltedOnce = true;
       break;
   }
 }
