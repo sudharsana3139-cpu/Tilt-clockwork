@@ -12,6 +12,7 @@ export function createMechanisms(level = 1) {
     return {
       wheels: [],
       rotatingBridges: [],
+      gates: [],
       movingPlatforms: [
         {
           baseX: 430,
@@ -38,6 +39,29 @@ export function createMechanisms(level = 1) {
     ],
     rotatingBridges: [
       { cx: 480, cy: 205, length: 120, thickness: 18, speed: 0.75, timer: 0.5 },
+      { cx: 310, cy: 130, length: 95, thickness: 16, speed: -1.1, timer: 0.0 },
+    ],
+    gates: [
+      {
+        x: 218,
+        y: 295,
+        w: 24,
+        h: 115,
+        openDuration: 2.2,
+        closedDuration: 2.2,
+        timer: 0,
+        isOpen: false,
+      },
+      {
+        x: 553,
+        y: 275,
+        w: 24,
+        h: 115,
+        openDuration: 2.2,
+        closedDuration: 2.2,
+        timer: 2.2, // Synchronized opposite phase
+        isOpen: true,
+      },
     ],
     movingPlatforms: [
       {
@@ -51,6 +75,20 @@ export function createMechanisms(level = 1) {
         range: 75,
         speed: 1.35,
         timer: 0,
+        vx: 0,
+        vy: 0,
+      },
+      {
+        baseX: 660,
+        baseY: 140,
+        x: 660,
+        y: 140,
+        w: 76,
+        h: 22,
+        axis: "y",
+        range: 55,
+        speed: 1.9,
+        timer: 0.8,
         vx: 0,
         vy: 0,
       },
@@ -104,6 +142,18 @@ export function updateMechanisms(mechs, boat, dt) {
     p.vy = dt > 0 ? (p.y - prevY) / dt : 0;
 
     resolveMovingPlatformCollision(boat, p);
+  }
+
+  // 4. Update timed mechanical gates (open/close cycle)
+  for (const g of mechs.gates || []) {
+    g.timer += dt;
+    const cycle = g.openDuration + g.closedDuration;
+    const phase = g.timer % cycle;
+    g.isOpen = phase < g.openDuration;
+
+    if (!g.isOpen) {
+      resolveMovingPlatformCollision(boat, { ...g, vx: 0, vy: 0 });
+    }
   }
 }
 
@@ -256,6 +306,26 @@ export function renderMechanisms(ctx, mechs, width, height) {
     ctx.arc(p.x + 10, p.y + p.h / 2, 3, 0, Math.PI * 2);
     ctx.arc(p.x + p.w - 10, p.y + p.h / 2, 3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  // 4. Timed mechanical gates
+  for (const g of mechs.gates || []) {
+    ctx.save();
+    if (g.isOpen) {
+      ctx.strokeStyle = "rgba(201, 163, 94, 0.35)";
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(g.x, g.y, g.w, g.h);
+    } else {
+      ctx.fillStyle = "#8c3b2b";
+      ctx.strokeStyle = "#e6c37d";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(g.x, g.y, g.w, g.h, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
