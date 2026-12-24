@@ -8,7 +8,67 @@
 </head>
 <body>
   <main id="game-container">
-    <canvas id="game-canvas" aria-label="Tilt Clockwork Game Canvas"></canvas>
+    <div id="stage-wrapper">
+      <canvas id="game-canvas" aria-label="Tilt Clockwork Game Canvas"></canvas>
+
+      <div id="ui-overlay">
+        <!-- Title Screen -->
+        <section id="menu-screen" class="screen active" aria-label="Main Menu">
+          <div class="menu-card">
+            <div class="emblem" aria-hidden="true">⚙</div>
+            <h1 class="game-title">Tilt Clockwork</h1>
+            <p class="game-subtitle">
+              Guide the brass marble across floating lily pads and turning gears in a serene clockwork pond.
+            </p>
+            <nav class="menu-actions" aria-label="Menu Options">
+              <button id="btn-play" class="btn btn-primary" type="button">Play</button>
+              <button id="btn-levels" class="btn" type="button">Level Select</button>
+              <button id="btn-instructions" class="btn" type="button">Instructions</button>
+              <button id="btn-sound" class="btn btn-sound" type="button" aria-pressed="true">
+                Sound: <span id="sound-status">On</span>
+              </button>
+            </nav>
+          </div>
+        </section>
+
+        <!-- Level Select Screen -->
+        <section id="level-select-screen" class="screen" aria-label="Level Select" aria-hidden="true">
+          <div class="menu-card">
+            <h2 class="panel-title">Level Select</h2>
+            <p class="panel-subtitle">Choose a clockwork pond stage</p>
+            <div class="level-grid" id="level-grid">
+              <button class="btn level-btn" data-level="1" type="button">1</button>
+              <button class="btn level-btn" data-level="2" type="button">2</button>
+              <button class="btn level-btn" data-level="3" type="button">3</button>
+              <button class="btn level-btn" data-level="4" type="button">4</button>
+              <button class="btn level-btn" data-level="5" type="button">5</button>
+              <button class="btn level-btn" data-level="6" type="button">6</button>
+            </div>
+            <button id="btn-levels-back" class="btn btn-secondary" type="button">Back</button>
+          </div>
+        </section>
+
+        <!-- Instructions Screen -->
+        <section id="instructions-screen" class="screen" aria-label="Instructions" aria-hidden="true">
+          <div class="menu-card">
+            <h2 class="panel-title">Instructions</h2>
+            <ul class="instructions-list">
+              <li><strong>Tilt &amp; Steer:</strong> Use Arrow keys, WASD, or tilt/drag to roll the brass marble.</li>
+              <li><strong>Clockwork Gears:</strong> Ride rotating gears and avoid falling into the deep pond.</li>
+              <li><strong>Goal:</strong> Reach the glowing lotus gear to complete each stage.</li>
+            </ul>
+            <button id="btn-instructions-back" class="btn btn-secondary" type="button">Back</button>
+          </div>
+        </section>
+
+        <!-- In-Game Minimal HUD -->
+        <div id="hud-bar" class="hud-bar hidden" aria-hidden="true">
+          <button id="btn-hud-menu" class="btn btn-small" type="button">Menu</button>
+          <span id="hud-level-label" class="hud-label">Stage 1</span>
+          <button id="btn-hud-sound" class="btn btn-small" type="button">Sound: On</button>
+        </div>
+      </div>
+    </div>
   </main>
   <script type="module" src="js/main.js"></script>
 </body>

@@ -1,6 +1,18 @@
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
+// UI Elements
+const screens = {
+  MENU: document.getElementById("menu-screen"),
+  LEVEL_SELECT: document.getElementById("level-select-screen"),
+  INSTRUCTIONS: document.getElementById("instructions-screen"),
+};
+const hudBar = document.getElementById("hud-bar");
+const hudLevelLabel = document.getElementById("hud-level-label");
+const soundStatus = document.getElementById("sound-status");
+const btnSound = document.getElementById("btn-sound");
+const btnHudSound = document.getElementById("btn-hud-sound");
+
 const state = {
   width: 0,
   height: 0,
@@ -8,7 +20,92 @@ const state = {
   lastTime: 0,
   elapsed: 0,
   rafId: null,
+  screen: "MENU", // MENU | LEVEL_SELECT | INSTRUCTIONS | PLAYING
+  currentLevel: 1,
+  soundEnabled: true,
 };
+
+// Clockwork pond background entities
+const pondGears = [
+  { xRatio: 0.18, yRatio: 0.25, radius: 72, teeth: 14, speed: 0.22, alpha: 0.18 },
+  { xRatio: 0.82, yRatio: 0.72, radius: 95, teeth: 18, speed: -0.16, alpha: 0.16 },
+  { xRatio: 0.75, yRatio: 0.22, radius: 52, teeth: 10, speed: 0.3, alpha: 0.14 },
+  { xRatio: 0.24, yRatio: 0.78, radius: 64, teeth: 12, speed: -0.25, alpha: 0.15 },
+];
+
+const lilyPads = [
+  { xRatio: 0.14, yRatio: 0.65, radius: 28, phase: 0.4, angle: 0.8 },
+  { xRatio: 0.86, yRatio: 0.35, radius: 34, phase: 1.7, angle: 2.3 },
+  { xRatio: 0.5, yRatio: 0.14, radius: 22, phase: 2.9, angle: 4.1 },
+  { xRatio: 0.48, yRatio: 0.86, radius: 26, phase: 4.2, angle: 5.5 },
+];
+
+/**
+ * Switch active UI screen with smooth CSS transitions.
+ * @param {"MENU"|"LEVEL_SELECT"|"INSTRUCTIONS"|"PLAYING"} nextScreen
+ */
+function setScreen(nextScreen) {
+  state.screen = nextScreen;
+
+  Object.entries(screens).forEach(([key, el]) => {
+    const isActive = key === nextScreen;
+    el.classList.toggle("active", isActive);
+    el.setAttribute("aria-hidden", String(!isActive));
+  });
+
+  const isPlaying = nextScreen === "PLAYING";
+  hudBar.classList.toggle("hidden", !isPlaying);
+  hudBar.setAttribute("aria-hidden", String(!isPlaying));
+
+  if (isPlaying) {
+    hudLevelLabel.textContent = `Stage ${state.currentLevel}`;
+  }
+}
+
+function toggleSound() {
+  state.soundEnabled = !state.soundEnabled;
+  const label = state.soundEnabled ? "On" : "Off";
+  soundStatus.textContent = label;
+  btnSound.setAttribute("aria-pressed", String(state.soundEnabled));
+  btnHudSound.textContent = `Sound: ${label}`;
+}
+
+function bindUI() {
+  document.getElementById("btn-play").addEventListener("click", () => {
+    state.currentLevel = 1;
+    setScreen("PLAYING");
+  });
+
+  document.getElementById("btn-levels").addEventListener("click", () => {
+    setScreen("LEVEL_SELECT");
+  });
+
+  document.getElementById("btn-instructions").addEventListener("click", () => {
+    setScreen("INSTRUCTIONS");
+  });
+
+  btnSound.addEventListener("click", toggleSound);
+  btnHudSound.addEventListener("click", toggleSound);
+
+  document.getElementById("btn-levels-back").addEventListener("click", () => {
+    setScreen("MENU");
+  });
+
+  document.getElementById("btn-instructions-back").addEventListener("click", () => {
+    setScreen("MENU");
+  });
+
+  document.getElementById("btn-hud-menu").addEventListener("click", () => {
+    setScreen("MENU");
+  });
+
+  document.getElementById("level-grid").addEventListener("click", (e) => {
+    const btn = e.target.closest(".level-btn");
+    if (!btn) return;
+    state.currentLevel = Number(btn.dataset.level) || 1;
+    setScreen("PLAYING");
+  });
+}
 
 /**
  * Resize the canvas to match its CSS layout size scaled by devicePixelRatio.
@@ -36,54 +133,133 @@ function update(dt) {
 }
 
 /**
- * Render the current frame to the canvas.
+ * Draw a stylized brass clockwork gear.
  */
-function render() {
-  const { width, height, elapsed } = state;
-
-  ctx.clearRect(0, 0, width, height);
-
-  // Subtle clockwork background grid
-  ctx.fillStyle = "#1b1612";
-  ctx.fillRect(0, 0, width, height);
-
-  // Center placeholder gear/pendulum indicator to verify the loop is running
-  const cx = width / 2;
-  const cy = height / 2;
-  const radius = Math.min(width, height) * 0.12;
-
+function drawGear(x, y, radius, teeth, rotation, alpha) {
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(elapsed * 0.6);
-
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.globalAlpha = alpha;
   ctx.strokeStyle = "#c9a35e";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
+
+  // Outer ring
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Gear teeth
-  const teeth = 12;
-  for (let i = 0; i < teeth; i++) {
-    const angle = (i / teeth) * Math.PI * 2;
-    const x1 = Math.cos(angle) * radius;
-    const y1 = Math.sin(angle) * radius;
-    const x2 = Math.cos(angle) * (radius + 10);
-    const y2 = Math.sin(angle) * (radius + 10);
+  // Inner hub
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.35, 0, Math.PI * 2);
+  ctx.stroke();
 
+  // Spokes
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
     ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
+    ctx.moveTo(Math.cos(a) * radius * 0.35, Math.sin(a) * radius * 0.35);
+    ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
     ctx.stroke();
   }
-  ctx.restore();
 
-  // Title text
-  ctx.fillStyle = "#e6d5b8";
-  ctx.font = `600 ${Math.max(16, Math.min(width, height) * 0.035)}px system-ui, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("TILT CLOCKWORK", cx, cy + radius + 36);
+  // Teeth
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    ctx.lineTo(Math.cos(a) * (radius + 9), Math.sin(a) * (radius + 9));
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draw a floating lily pad with a small notch.
+ */
+function drawLilyPad(x, y, radius, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  ctx.fillStyle = "rgba(56, 118, 76, 0.45)";
+  ctx.strokeStyle = "rgba(116, 178, 126, 0.55)";
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, radius, 0.25, Math.PI * 2 - 0.25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Render the clockwork pond background and active scene.
+ */
+function render() {
+  const { width, height, elapsed } = state;
+
+  // Pond water gradient
+  const grad = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.5,
+    Math.min(width, height) * 0.1,
+    width * 0.5,
+    height * 0.5,
+    Math.max(width, height) * 0.75
+  );
+  grad.addColorStop(0, "#153238");
+  grad.addColorStop(1, "#0b191e");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle expanding water ripples
+  for (let i = 0; i < 3; i++) {
+    const progress = ((elapsed * 0.18 + i * 0.33) % 1);
+    const rippleRadius = progress * Math.min(width, height) * 0.48;
+    ctx.save();
+    ctx.strokeStyle = `rgba(140, 210, 200, ${(1 - progress) * 0.14})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(width * 0.5, height * 0.5, rippleRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Submerged clockwork gears
+  for (const gear of pondGears) {
+    drawGear(
+      gear.xRatio * width,
+      gear.yRatio * height,
+      gear.radius,
+      gear.teeth,
+      elapsed * gear.speed,
+      gear.alpha
+    );
+  }
+
+  // Floating lily pads
+  for (const pad of lilyPads) {
+    const bobY = Math.sin(elapsed * 1.1 + pad.phase) * 4;
+    drawLilyPad(
+      pad.xRatio * width,
+      pad.yRatio * height + bobY,
+      pad.radius,
+      pad.angle + Math.sin(elapsed * 0.5 + pad.phase) * 0.08
+    );
+  }
+
+  // Placeholder indicator when in PLAYING state
+  if (state.screen === "PLAYING") {
+    ctx.fillStyle = "rgba(243, 230, 204, 0.85)";
+    ctx.font = "600 18px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`Stage ${state.currentLevel} — Gameplay Ready in Next Phase`, width / 2, height / 2);
+  }
 }
 
 /**
@@ -95,7 +271,6 @@ function gameLoop(timestamp) {
     state.lastTime = timestamp;
   }
 
-  // Clamp delta time to avoid huge jumps when tab is backgrounded
   const dt = Math.min((timestamp - state.lastTime) / 1000, 0.1);
   state.lastTime = timestamp;
 
@@ -107,6 +282,7 @@ function gameLoop(timestamp) {
 
 function init() {
   resizeCanvas();
+  bindUI();
   window.addEventListener("resize", resizeCanvas);
   state.rafId = requestAnimationFrame(gameLoop);
 }
