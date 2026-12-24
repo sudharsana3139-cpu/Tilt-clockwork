@@ -6,7 +6,31 @@ import { ARENA_WIDTH, ARENA_HEIGHT } from "./environment.js";
  * each with independent timing variables and boat interaction.
  */
 
-export function createMechanisms() {
+export function createMechanisms(level = 1) {
+  if (level === 1) {
+    // Calm beginner level: one slow-moving mechanical obstacle with plenty of open space
+    return {
+      wheels: [],
+      rotatingBridges: [],
+      movingPlatforms: [
+        {
+          baseX: 430,
+          baseY: 255,
+          x: 430,
+          y: 255,
+          w: 90,
+          h: 26,
+          axis: "y",
+          range: 95,
+          speed: 0.65,
+          timer: 0,
+          vx: 0,
+          vy: 0,
+        },
+      ],
+    };
+  }
+
   return {
     wheels: [
       { x: 310, y: 270, radius: 34, teeth: 10, speed: 1.1, timer: 0, pushStrength: 140 },

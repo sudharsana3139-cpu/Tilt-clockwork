@@ -75,7 +75,7 @@ function setScreen(nextScreen) {
   if (isPlaying) {
     hudLevelLabel.textContent = `Stage ${state.currentLevel}`;
     state.boat = createBoat();
-    state.mechanisms = createMechanisms();
+    state.mechanisms = createMechanisms(state.currentLevel);
     state.gravityDir = "DOWN";
     state.visualTiltAngle = 0;
   }
@@ -161,6 +161,12 @@ function update(dt) {
 
     updateBoat(state.boat, { x: grav.x, y: grav.y }, dt);
     updateMechanisms(state.mechanisms, state.boat, dt);
+
+    // Check destination dock goal (x: 815, y: 270)
+    const distToGoal = Math.hypot(state.boat.x - 815, state.boat.y - 270);
+    if (distToGoal < 32) {
+      hudLevelLabel.textContent = `Stage ${state.currentLevel} Complete!`;
+    }
   }
 }
 
