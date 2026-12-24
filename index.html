@@ -76,8 +76,12 @@
 
         <!-- In-Game Minimal HUD -->
         <div id="hud-bar" class="hud-bar hidden" aria-hidden="true">
-          <button id="btn-hud-menu" class="btn btn-small" type="button">Menu</button>
+          <div class="hud-group">
+            <button id="btn-hud-menu" class="btn btn-small" type="button">Menu</button>
+            <button id="btn-hud-restart" class="btn btn-small" type="button">Restart</button>
+          </div>
           <span id="hud-level-label" class="hud-label">Stage 1</span>
+          <span id="hud-tilts" class="hud-label">Tilts: ∞</span>
           <button id="btn-hud-sound" class="btn btn-small" type="button">Sound: On</button>
         </div>
 

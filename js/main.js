@@ -14,6 +14,7 @@ const screens = {
 };
 const hudBar = document.getElementById("hud-bar");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const hudTilts = document.getElementById("hud-tilts");
 const tutorialBanner = document.getElementById("tutorial-banner");
 const soundStatus = document.getElementById("sound-status");
 const btnSound = document.getElementById("btn-sound");
@@ -40,6 +41,7 @@ const state = {
   mechanisms: createMechanisms(),
   gravityDir: "DOWN",
   visualTiltAngle: 0,
+  tiltsRemaining: Infinity,
   hasTiltedOnce: false,
   levelCompleted: false,
 };
@@ -82,12 +84,19 @@ function setScreen(nextScreen) {
     state.mechanisms = createMechanisms(state.currentLevel);
     state.gravityDir = "DOWN";
     state.visualTiltAngle = 0;
+    state.tiltsRemaining = state.currentLevel >= 2 ? 12 : Infinity;
     state.hasTiltedOnce = false;
     state.levelCompleted = false;
+    updateTiltsHud();
     updateTutorialMessage();
   }
 
   tutorialBanner.classList.toggle("hidden", !isPlaying);
+}
+
+function updateTiltsHud() {
+  hudTilts.textContent =
+    state.tiltsRemaining === Infinity ? "Tilts: ∞" : `Tilts: ${state.tiltsRemaining}`;
 }
 
 function updateTutorialMessage() {
@@ -138,6 +147,10 @@ function bindUI() {
 
   document.getElementById("btn-hud-menu").addEventListener("click", () => {
     setScreen("MENU");
+  });
+
+  document.getElementById("btn-hud-restart").addEventListener("click", () => {
+    setScreen("PLAYING");
   });
 
   document.getElementById("btn-next-level").addEventListener("click", () => {
@@ -391,27 +404,43 @@ function gameLoop(timestamp) {
 function handleKeyDown(e) {
   if (state.screen !== "PLAYING" || e.repeat) return;
 
+  if (e.code === "KeyR") {
+    setScreen("PLAYING");
+    return;
+  }
+
+  let nextDir = null;
   switch (e.code) {
     case "ArrowUp":
     case "KeyW":
-      state.gravityDir = "UP";
-      state.hasTiltedOnce = true;
+      nextDir = "UP";
       break;
     case "ArrowDown":
     case "KeyS":
-      state.gravityDir = "DOWN";
-      state.hasTiltedOnce = true;
+      nextDir = "DOWN";
       break;
     case "ArrowLeft":
     case "KeyA":
-      state.gravityDir = "LEFT";
-      state.hasTiltedOnce = true;
+      nextDir = "LEFT";
       break;
     case "ArrowRight":
     case "KeyD":
-      state.gravityDir = "RIGHT";
-      state.hasTiltedOnce = true;
+      nextDir = "RIGHT";
       break;
+  }
+
+  if (!nextDir || nextDir === state.gravityDir) return;
+
+  if (state.tiltsRemaining <= 0) {
+    tutorialBanner.textContent = "Out of tilts! Click Restart (or press R) to try again.";
+    return;
+  }
+
+  state.gravityDir = nextDir;
+  state.hasTiltedOnce = true;
+  if (state.tiltsRemaining !== Infinity) {
+    state.tiltsRemaining -= 1;
+    updateTiltsHud();
   }
 }
 
