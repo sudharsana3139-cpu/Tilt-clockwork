@@ -1,3 +1,5 @@
+import { renderPondEnvironment } from "./environment.js";
+
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
@@ -252,13 +254,9 @@ function render() {
     );
   }
 
-  // Placeholder indicator when in PLAYING state
+  // Render full single-screen pond environment when playing
   if (state.screen === "PLAYING") {
-    ctx.fillStyle = "rgba(243, 230, 204, 0.85)";
-    ctx.font = "600 18px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(`Stage ${state.currentLevel} — Gameplay Ready in Next Phase`, width / 2, height / 2);
+    renderPondEnvironment(ctx, width, height, elapsed);
   }
 }
 
