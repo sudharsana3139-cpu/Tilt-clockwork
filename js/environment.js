@@ -255,11 +255,18 @@ export function renderPondEnvironment(ctx, width, height, elapsed, level = 1) {
   ctx.translate(offsetX, offsetY);
   ctx.scale(scale, scale);
 
-  // 1. Pond water base
-  const waterGrad = ctx.createLinearGradient(0, 0, 0, ARENA_HEIGHT);
-  waterGrad.addColorStop(0, "#12323a");
-  waterGrad.addColorStop(0.5, "#174049");
-  waterGrad.addColorStop(1, "#0f2930");
+  // 1. Pond water base with rich teal-emerald depth
+  const waterGrad = ctx.createRadialGradient(
+    ARENA_WIDTH * 0.5,
+    ARENA_HEIGHT * 0.5,
+    60,
+    ARENA_WIDTH * 0.5,
+    ARENA_HEIGHT * 0.5,
+    ARENA_WIDTH * 0.65
+  );
+  waterGrad.addColorStop(0, "#1a4a54");
+  waterGrad.addColorStop(0.55, "#13363f");
+  waterGrad.addColorStop(1, "#0b2228");
   ctx.fillStyle = waterGrad;
   ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
 

@@ -138,16 +138,28 @@ export function renderBoat(ctx, boat, width, height, elapsed) {
   ctx.fill();
   ctx.stroke();
 
-  // Inner deck
+  // Inner deck with brass trim
   ctx.fillStyle = "#b57b42";
+  ctx.strokeStyle = "#d4ad63";
+  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.ellipse(-1, 0, 10, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
+
+  // Warm lantern glow
+  const lanternGlow = ctx.createRadialGradient(10, 0, 1, 10, 0, 12);
+  lanternGlow.addColorStop(0, "rgba(245, 215, 110, 0.7)");
+  lanternGlow.addColorStop(1, "rgba(245, 215, 110, 0)");
+  ctx.fillStyle = lanternGlow;
+  ctx.beginPath();
+  ctx.arc(10, 0, 12, 0, Math.PI * 2);
+  ctx.fill();
 
   // Tiny brass lantern at the bow
-  ctx.fillStyle = "#f5d76e";
+  ctx.fillStyle = "#f7e8c8";
   ctx.beginPath();
-  ctx.arc(10, 0, 3, 0, Math.PI * 2);
+  ctx.arc(10, 0, 2.8, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();

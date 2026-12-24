@@ -151,6 +151,13 @@ body {
   transform: translateY(1px);
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 .btn-primary {
   background: linear-gradient(180deg, #b88b44 0%, #8a6429 100%);
   border-color: #ebd094;
