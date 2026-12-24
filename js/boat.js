@@ -12,8 +12,10 @@ export function createBoat(x = 130, y = 270) {
     radius: 16,
     angle: 0,
     gravityScale: 420,
-    waterDrag: 2.4,
+    waterDrag: 2.6,
     maxSpeed: 260,
+    restitution: 0.2,
+    buoyancyPhase: 0,
   };
 }
 
@@ -24,20 +26,30 @@ export function createBoat(x = 130, y = 270) {
  * @param {number} dt - Delta time in seconds
  */
 export function updateBoat(boat, worldGravity, dt) {
-  // Apply world gravity acceleration
-  boat.vx += worldGravity.x * boat.gravityScale * dt;
-  boat.vy += worldGravity.y * boat.gravityScale * dt;
+  // Apply world gravity acceleration + subtle pond water current
+  const currentX = Math.sin(boat.buoyancyPhase * 0.5) * 6;
+  const currentY = Math.cos(boat.buoyancyPhase * 0.4) * 4;
+  boat.vx += (worldGravity.x * boat.gravityScale + currentX) * dt;
+  boat.vy += (worldGravity.y * boat.gravityScale + currentY) * dt;
 
-  // Apply water drag
+  // Apply exponential water friction / velocity damping
   const damping = Math.exp(-boat.waterDrag * dt);
   boat.vx *= damping;
   boat.vy *= damping;
 
-  // Clamp max speed
-  const speed = Math.hypot(boat.vx, boat.vy);
-  if (speed > boat.maxSpeed) {
+  // Advance buoyancy phase
+  boat.buoyancyPhase += dt * 3.0;
+
+  // Clamp max speed and stop micro-jitter
+  let speed = Math.hypot(boat.vx, boat.vy);
+  if (speed < 0.5) {
+    boat.vx = 0;
+    boat.vy = 0;
+    speed = 0;
+  } else if (speed > boat.maxSpeed) {
     boat.vx = (boat.vx / speed) * boat.maxSpeed;
     boat.vy = (boat.vy / speed) * boat.maxSpeed;
+    speed = boat.maxSpeed;
   }
 
   // Integrate position
@@ -80,11 +92,11 @@ function resolveCircleRectCollision(circle, rect) {
     circle.x += nx * overlap;
     circle.y += ny * overlap;
 
-    // Dampen velocity into the wall
+    // Dampen velocity into the wall with gentle bounce
     const vn = circle.vx * nx + circle.vy * ny;
     if (vn < 0) {
-      circle.vx -= 1.2 * vn * nx;
-      circle.vy -= 1.2 * vn * ny;
+      circle.vx -= (1 + circle.restitution) * vn * nx;
+      circle.vy -= (1 + circle.restitution) * vn * ny;
     }
   }
 }
