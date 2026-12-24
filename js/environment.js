@@ -7,7 +7,7 @@
 export const ARENA_WIDTH = 960;
 export const ARENA_HEIGHT = 540;
 
-const stoneBlocks = [
+export const stoneBlocks = [
   // Outer perimeter stone border segments (top, bottom, left, right)
   { x: 0, y: 0, w: 960, h: 36, moss: true },
   { x: 0, y: 504, w: 960, h: 36, moss: true },

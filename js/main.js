@@ -1,4 +1,5 @@
 import { renderPondEnvironment } from "./environment.js";
+import { createBoat, updateBoat, renderBoat } from "./boat.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -25,6 +26,8 @@ const state = {
   screen: "MENU", // MENU | LEVEL_SELECT | INSTRUCTIONS | PLAYING
   currentLevel: 1,
   soundEnabled: true,
+  boat: createBoat(),
+  keys: new Set(),
 };
 
 // Clockwork pond background entities
@@ -61,6 +64,7 @@ function setScreen(nextScreen) {
 
   if (isPlaying) {
     hudLevelLabel.textContent = `Stage ${state.currentLevel}`;
+    state.boat = createBoat();
   }
 }
 
@@ -132,6 +136,17 @@ function resizeCanvas() {
  */
 function update(dt) {
   state.elapsed += dt;
+
+  if (state.screen === "PLAYING") {
+    const gx =
+      (state.keys.has("ArrowRight") || state.keys.has("KeyD") ? 1 : 0) -
+      (state.keys.has("ArrowLeft") || state.keys.has("KeyA") ? 1 : 0);
+    const gy =
+      (state.keys.has("ArrowDown") || state.keys.has("KeyS") ? 1 : 0) -
+      (state.keys.has("ArrowUp") || state.keys.has("KeyW") ? 1 : 0);
+
+    updateBoat(state.boat, { x: gx, y: gy }, dt);
+  }
 }
 
 /**
@@ -254,9 +269,10 @@ function render() {
     );
   }
 
-  // Render full single-screen pond environment when playing
+  // Render full single-screen pond environment & player boat when playing
   if (state.screen === "PLAYING") {
     renderPondEnvironment(ctx, width, height, elapsed);
+    renderBoat(ctx, state.boat, width, height, elapsed);
   }
 }
 
@@ -282,6 +298,8 @@ function init() {
   resizeCanvas();
   bindUI();
   window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("keydown", (e) => state.keys.add(e.code));
+  window.addEventListener("keyup", (e) => state.keys.delete(e.code));
   state.rafId = requestAnimationFrame(gameLoop);
 }
 
