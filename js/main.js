@@ -12,10 +12,14 @@ const screens = {
   INSTRUCTIONS: document.getElementById("instructions-screen"),
   VICTORY: document.getElementById("victory-screen"),
   GAME_OVER: document.getElementById("gameover-screen"),
+  PAUSED: document.getElementById("pause-screen"),
 };
 const hudBar = document.getElementById("hud-bar");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const hudGravity = document.getElementById("hud-gravity");
 const hudTilts = document.getElementById("hud-tilts");
+const hudTimer = document.getElementById("hud-timer");
+const hudBoatStatus = document.getElementById("hud-boat-status");
 const tutorialBanner = document.getElementById("tutorial-banner");
 const gameOverReason = document.getElementById("gameover-reason");
 const soundStatus = document.getElementById("sound-status");
@@ -47,6 +51,7 @@ const state = {
   hasTiltedOnce: false,
   levelCompleted: false,
   levelFailed: false,
+  levelTime: 0,
 };
 
 // Clockwork pond background entities
@@ -78,21 +83,25 @@ function setScreen(nextScreen) {
   });
 
   const isPlaying = nextScreen === "PLAYING";
-  hudBar.classList.toggle("hidden", !isPlaying);
-  hudBar.setAttribute("aria-hidden", String(!isPlaying));
+  const showHud = isPlaying || nextScreen === "PAUSED";
+  hudBar.classList.toggle("hidden", !showHud);
+  hudBar.setAttribute("aria-hidden", String(!showHud));
 
-  if (isPlaying) {
-    hudLevelLabel.textContent = `Stage ${state.currentLevel}`;
-    state.boat = createBoat();
-    state.mechanisms = createMechanisms(state.currentLevel);
-    state.gravityDir = "DOWN";
-    state.visualTiltAngle = 0;
-    state.tiltsRemaining = state.currentLevel >= 2 ? 12 : Infinity;
-    state.hasTiltedOnce = false;
-    state.levelCompleted = false;
-    state.levelFailed = false;
-    updateTiltsHud();
-    updateTutorialMessage();
+  if (isPlaying && state.levelCompleted === false && state.levelFailed === false) {
+    // Only reset if coming from menu/restart, not resuming from pause
+    if (!state.isResuming) {
+      hudLevelLabel.textContent = `Stage ${state.currentLevel}`;
+      state.boat = createBoat();
+      state.mechanisms = createMechanisms(state.currentLevel);
+      state.gravityDir = "DOWN";
+      state.visualTiltAngle = 0;
+      state.tiltsRemaining = state.currentLevel >= 2 ? 12 : Infinity;
+      state.hasTiltedOnce = false;
+      state.levelTime = 0;
+      updateHudStats();
+      updateTutorialMessage();
+    }
+    state.isResuming = false;
   }
 
   tutorialBanner.classList.toggle("hidden", !isPlaying);
@@ -106,9 +115,23 @@ function triggerGameOver(reason) {
   setScreen("GAME_OVER");
 }
 
-function updateTiltsHud() {
+function updateHudStats() {
   hudTilts.textContent =
     state.tiltsRemaining === Infinity ? "Tilts: ∞" : `Tilts: ${state.tiltsRemaining}`;
+  hudGravity.textContent = `Grav: ${GRAVITY_DIRS[state.gravityDir].label}`;
+
+  const mins = String(Math.floor(state.levelTime / 60)).padStart(2, "0");
+  const secs = String(Math.floor(state.levelTime % 60)).padStart(2, "0");
+  hudTimer.textContent = `${mins}:${secs}`;
+
+  const speed = Math.hypot(state.boat.vx, state.boat.vy);
+  if (state.screen === "PAUSED") {
+    hudBoatStatus.textContent = "Paused";
+  } else if (speed > 20) {
+    hudBoatStatus.textContent = "Gliding";
+  } else {
+    hudBoatStatus.textContent = "Floating";
+  }
 }
 
 function updateTutorialMessage() {
@@ -157,11 +180,34 @@ function bindUI() {
     setScreen("MENU");
   });
 
-  document.getElementById("btn-hud-menu").addEventListener("click", () => {
+  document.getElementById("btn-hud-pause").addEventListener("click", () => {
+    if (state.screen === "PLAYING") {
+      setScreen("PAUSED");
+      updateHudStats();
+    } else if (state.screen === "PAUSED") {
+      state.isResuming = true;
+      setScreen("PLAYING");
+    }
+  });
+
+  document.getElementById("btn-pause-resume").addEventListener("click", () => {
+    state.isResuming = true;
+    setScreen("PLAYING");
+  });
+
+  document.getElementById("btn-pause-restart").addEventListener("click", () => {
+    state.levelCompleted = false;
+    state.levelFailed = false;
+    setScreen("PLAYING");
+  });
+
+  document.getElementById("btn-pause-menu").addEventListener("click", () => {
     setScreen("MENU");
   });
 
   document.getElementById("btn-hud-restart").addEventListener("click", () => {
+    state.levelCompleted = false;
+    state.levelFailed = false;
     setScreen("PLAYING");
   });
 
@@ -215,6 +261,7 @@ function update(dt) {
   state.elapsed += dt;
 
   if (state.screen === "PLAYING") {
+    state.levelTime += dt;
     const grav = GRAVITY_DIRS[state.gravityDir];
 
     // Smoothly interpolate visual tilt angle toward target 90-degree step
@@ -225,6 +272,7 @@ function update(dt) {
 
     updateBoat(state.boat, { x: grav.x, y: grav.y }, dt, state.currentLevel);
     const mechResult = updateMechanisms(state.mechanisms, state.boat, dt);
+    updateHudStats();
     updateTutorialMessage();
 
     if (mechResult.failed && !state.levelFailed) {
@@ -397,8 +445,8 @@ function render() {
     );
   }
 
-  // Render full single-screen pond environment & player boat when playing
-  if (state.screen === "PLAYING") {
+  // Render full single-screen pond environment & player boat when playing or paused
+  if (state.screen === "PLAYING" || state.screen === "PAUSED") {
     ctx.save();
     // Subtle smooth visual tilt feedback around screen center
     const tiltWobble = Math.sin(state.visualTiltAngle) * 0.035;
@@ -472,8 +520,8 @@ function handleKeyDown(e) {
   state.hasTiltedOnce = true;
   if (state.tiltsRemaining !== Infinity) {
     state.tiltsRemaining -= 1;
-    updateTiltsHud();
   }
+  updateHudStats();
 }
 
 function init() {

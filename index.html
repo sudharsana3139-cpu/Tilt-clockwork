@@ -87,15 +87,35 @@
           </div>
         </section>
 
+        <!-- Pause Screen -->
+        <section id="pause-screen" class="screen" aria-label="Paused" aria-hidden="true">
+          <div class="menu-card">
+            <h2 class="panel-title">Game Paused</h2>
+            <p class="panel-subtitle">Take a breather by the clockwork pond.</p>
+            <div class="menu-actions">
+              <button id="btn-pause-resume" class="btn btn-primary" type="button">Resume</button>
+              <button id="btn-pause-restart" class="btn" type="button">Restart</button>
+              <button id="btn-pause-menu" class="btn" type="button">Main Menu</button>
+            </div>
+          </div>
+        </section>
+
         <!-- In-Game Minimal HUD -->
         <div id="hud-bar" class="hud-bar hidden" aria-hidden="true">
           <div class="hud-group">
-            <button id="btn-hud-menu" class="btn btn-small" type="button">Menu</button>
+            <button id="btn-hud-pause" class="btn btn-small" type="button">Pause</button>
             <button id="btn-hud-restart" class="btn btn-small" type="button">Restart</button>
           </div>
-          <span id="hud-level-label" class="hud-label">Stage 1</span>
-          <span id="hud-tilts" class="hud-label">Tilts: ∞</span>
-          <button id="btn-hud-sound" class="btn btn-small" type="button">Sound: On</button>
+          <div class="hud-group hud-stats">
+            <span id="hud-level-label" class="hud-label">Stage 1</span>
+            <span id="hud-gravity" class="hud-label">Grav: Down</span>
+            <span id="hud-tilts" class="hud-label">Tilts: ∞</span>
+            <span id="hud-timer" class="hud-label">00:00</span>
+            <span id="hud-boat-status" class="hud-label">Floating</span>
+          </div>
+          <div class="hud-group">
+            <button id="btn-hud-sound" class="btn btn-small" type="button">Sound: On</button>
+          </div>
         </div>
 
         <!-- Tutorial Banner -->
