@@ -24,6 +24,8 @@ const hudBoatStatus = document.getElementById("hud-boat-status");
 const tutorialBanner = document.getElementById("tutorial-banner");
 const tiltControls = document.getElementById("tilt-controls");
 const gameOverReason = document.getElementById("gameover-reason");
+const victorySubtitle = document.getElementById("victory-subtitle");
+const btnNextLevel = document.getElementById("btn-next-level");
 const soundStatus = document.getElementById("sound-status");
 const btnSound = document.getElementById("btn-sound");
 const btnHudSound = document.getElementById("btn-hud-sound");
@@ -56,6 +58,8 @@ const state = {
   levelTime: 0,
   lastTiltTime: 0,
   particles: [],
+  unlockedLevel: 1,
+  completedLevels: new Set(),
 };
 
 // Clockwork pond background entities
@@ -108,8 +112,25 @@ function setScreen(nextScreen) {
     state.isResuming = false;
   }
 
+  if (nextScreen === "LEVEL_SELECT") {
+    updateLevelSelectUI();
+  }
+
   tutorialBanner.classList.toggle("hidden", !isPlaying);
   tiltControls.classList.toggle("hidden", !isPlaying);
+}
+
+function updateLevelSelectUI() {
+  const buttons = document.querySelectorAll("#level-grid .level-btn");
+  buttons.forEach((btn) => {
+    const lvl = Number(btn.dataset.level);
+    const unlocked = lvl <= state.unlockedLevel;
+    const completed = state.completedLevels.has(lvl);
+    btn.disabled = !unlocked;
+    btn.textContent = unlocked
+      ? `Stage ${lvl}${completed ? " ✓" : ""}`
+      : `Stage ${lvl} (Locked)`;
+  });
 }
 
 function triggerGameOver(reason) {
@@ -222,7 +243,7 @@ function bindUI() {
   });
 
   document.getElementById("btn-next-level").addEventListener("click", () => {
-    state.currentLevel = Math.min(6, state.currentLevel + 1);
+    state.currentLevel = Math.min(2, state.currentLevel + 1);
     setScreen("PLAYING");
   });
 
@@ -307,6 +328,15 @@ function update(dt) {
     const distToGoal = Math.hypot(state.boat.x - 815, state.boat.y - 270);
     if (distToGoal < 32 && !state.levelCompleted) {
       state.levelCompleted = true;
+      state.completedLevels.add(state.currentLevel);
+      if (state.currentLevel < 2) {
+        state.unlockedLevel = Math.max(state.unlockedLevel, state.currentLevel + 1);
+        victorySubtitle.textContent = `Stage ${state.currentLevel} Complete! Stage 2 is now unlocked.`;
+        btnNextLevel.style.display = "block";
+      } else {
+        victorySubtitle.textContent = "All Stages Complete! You mastered the Clockwork Pond.";
+        btnNextLevel.style.display = "none";
+      }
       sound.playVictorySound();
       setScreen("VICTORY");
     }

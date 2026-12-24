@@ -37,12 +37,8 @@
             <h2 class="panel-title">Level Select</h2>
             <p class="panel-subtitle">Choose a clockwork pond stage</p>
             <div class="level-grid" id="level-grid">
-              <button class="btn level-btn" data-level="1" type="button">1</button>
-              <button class="btn level-btn" data-level="2" type="button">2</button>
-              <button class="btn level-btn" data-level="3" type="button">3</button>
-              <button class="btn level-btn" data-level="4" type="button">4</button>
-              <button class="btn level-btn" data-level="5" type="button">5</button>
-              <button class="btn level-btn" data-level="6" type="button">6</button>
+              <button class="btn level-btn" data-level="1" type="button">Stage 1</button>
+              <button class="btn level-btn" data-level="2" type="button" disabled>Stage 2 (Locked)</button>
             </div>
             <button id="btn-levels-back" class="btn btn-secondary" type="button">Back</button>
           </div>
@@ -66,7 +62,7 @@
           <div class="menu-card">
             <div class="emblem" aria-hidden="true">★</div>
             <h2 class="panel-title">Stage Complete!</h2>
-            <p class="panel-subtitle">Your wooden boat reached the glowing lotus dock.</p>
+            <p id="victory-subtitle" class="panel-subtitle">Your wooden boat reached the glowing lotus dock.</p>
             <div class="menu-actions">
               <button id="btn-next-level" class="btn btn-primary" type="button">Next Stage</button>
               <button id="btn-victory-menu" class="btn" type="button">Main Menu</button>
