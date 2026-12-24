@@ -11,11 +11,13 @@ const screens = {
   LEVEL_SELECT: document.getElementById("level-select-screen"),
   INSTRUCTIONS: document.getElementById("instructions-screen"),
   VICTORY: document.getElementById("victory-screen"),
+  GAME_OVER: document.getElementById("gameover-screen"),
 };
 const hudBar = document.getElementById("hud-bar");
 const hudLevelLabel = document.getElementById("hud-level-label");
 const hudTilts = document.getElementById("hud-tilts");
 const tutorialBanner = document.getElementById("tutorial-banner");
+const gameOverReason = document.getElementById("gameover-reason");
 const soundStatus = document.getElementById("sound-status");
 const btnSound = document.getElementById("btn-sound");
 const btnHudSound = document.getElementById("btn-hud-sound");
@@ -44,6 +46,7 @@ const state = {
   tiltsRemaining: Infinity,
   hasTiltedOnce: false,
   levelCompleted: false,
+  levelFailed: false,
 };
 
 // Clockwork pond background entities
@@ -87,11 +90,20 @@ function setScreen(nextScreen) {
     state.tiltsRemaining = state.currentLevel >= 2 ? 12 : Infinity;
     state.hasTiltedOnce = false;
     state.levelCompleted = false;
+    state.levelFailed = false;
     updateTiltsHud();
     updateTutorialMessage();
   }
 
   tutorialBanner.classList.toggle("hidden", !isPlaying);
+}
+
+function triggerGameOver(reason) {
+  state.levelFailed = true;
+  state.boat.vx = 0;
+  state.boat.vy = 0;
+  gameOverReason.textContent = reason;
+  setScreen("GAME_OVER");
 }
 
 function updateTiltsHud() {
@@ -162,6 +174,14 @@ function bindUI() {
     setScreen("MENU");
   });
 
+  document.getElementById("btn-gameover-restart").addEventListener("click", () => {
+    setScreen("PLAYING");
+  });
+
+  document.getElementById("btn-gameover-menu").addEventListener("click", () => {
+    setScreen("MENU");
+  });
+
   document.getElementById("level-grid").addEventListener("click", (e) => {
     const btn = e.target.closest(".level-btn");
     if (!btn) return;
@@ -204,8 +224,20 @@ function update(dt) {
     state.visualTiltAngle += diff * Math.min(1, dt * 10);
 
     updateBoat(state.boat, { x: grav.x, y: grav.y }, dt, state.currentLevel);
-    updateMechanisms(state.mechanisms, state.boat, dt);
+    const mechResult = updateMechanisms(state.mechanisms, state.boat, dt);
     updateTutorialMessage();
+
+    if (mechResult.failed && !state.levelFailed) {
+      triggerGameOver(mechResult.reason);
+      return;
+    }
+
+    // Unrecoverable state: out of tilts and boat has stopped
+    const speed = Math.hypot(state.boat.vx, state.boat.vy);
+    if (state.tiltsRemaining <= 0 && speed < 1 && !state.levelFailed && !state.levelCompleted) {
+      triggerGameOver("Out of tilts! Your boat is stranded in the pond.");
+      return;
+    }
 
     // Check destination dock goal (x: 815, y: 270)
     const distToGoal = Math.hypot(state.boat.x - 815, state.boat.y - 270);

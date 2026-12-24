@@ -97,7 +97,7 @@ export function createMechanisms(level = 1) {
 }
 
 export function updateMechanisms(mechs, boat, dt) {
-  // 1. Update rotating mechanical wheels & push boat on contact
+  // 1. Update rotating mechanical wheels & detect hazard collision
   for (const w of mechs.wheels) {
     w.timer += dt;
     const dx = boat.x - w.x;
@@ -105,19 +105,8 @@ export function updateMechanisms(mechs, boat, dt) {
     const dist = Math.hypot(dx, dy);
     const minDist = boat.radius + w.radius;
 
-    if (dist < minDist && dist > 0.001) {
-      const nx = dx / dist;
-      const ny = dy / dist;
-      const overlap = minDist - dist;
-      boat.x += nx * overlap;
-      boat.y += ny * overlap;
-
-      // Tangential clockwork push based on wheel rotation direction
-      const dir = Math.sign(w.speed) || 1;
-      const tx = -ny * dir;
-      const ty = nx * dir;
-      boat.vx += (nx * 60 + tx * w.pushStrength) * dt * 10;
-      boat.vy += (ny * 60 + ty * w.pushStrength) * dt * 10;
+    if (dist < minDist) {
+      return { failed: true, reason: "Your boat struck a spinning clockwork gear!" };
     }
   }
 
@@ -155,6 +144,8 @@ export function updateMechanisms(mechs, boat, dt) {
       resolveMovingPlatformCollision(boat, { ...g, vx: 0, vy: 0 });
     }
   }
+
+  return { failed: false, reason: "" };
 }
 
 function resolveRotatingBridgeCollision(boat, bridge, angle) {
@@ -244,8 +235,8 @@ export function renderMechanisms(ctx, mechs, width, height) {
     ctx.translate(w.x, w.y);
     ctx.rotate(w.timer * w.speed);
 
-    ctx.fillStyle = "rgba(42, 32, 18, 0.85)";
-    ctx.strokeStyle = "#d9b46a";
+    ctx.fillStyle = "rgba(65, 22, 20, 0.88)";
+    ctx.strokeStyle = "#e06c53";
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, w.radius, 0, Math.PI * 2);
