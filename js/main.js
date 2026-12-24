@@ -16,6 +16,13 @@ const soundStatus = document.getElementById("sound-status");
 const btnSound = document.getElementById("btn-sound");
 const btnHudSound = document.getElementById("btn-hud-sound");
 
+const GRAVITY_DIRS = {
+  DOWN: { x: 0, y: 1, angle: 0, label: "Down" },
+  LEFT: { x: -1, y: 0, angle: Math.PI / 2, label: "Left" },
+  UP: { x: 0, y: -1, angle: Math.PI, label: "Up" },
+  RIGHT: { x: 1, y: 0, angle: -Math.PI / 2, label: "Right" },
+};
+
 const state = {
   width: 0,
   height: 0,
@@ -27,7 +34,8 @@ const state = {
   currentLevel: 1,
   soundEnabled: true,
   boat: createBoat(),
-  keys: new Set(),
+  gravityDir: "DOWN",
+  visualTiltAngle: 0,
 };
 
 // Clockwork pond background entities
@@ -65,6 +73,8 @@ function setScreen(nextScreen) {
   if (isPlaying) {
     hudLevelLabel.textContent = `Stage ${state.currentLevel}`;
     state.boat = createBoat();
+    state.gravityDir = "DOWN";
+    state.visualTiltAngle = 0;
   }
 }
 
@@ -138,14 +148,15 @@ function update(dt) {
   state.elapsed += dt;
 
   if (state.screen === "PLAYING") {
-    const gx =
-      (state.keys.has("ArrowRight") || state.keys.has("KeyD") ? 1 : 0) -
-      (state.keys.has("ArrowLeft") || state.keys.has("KeyA") ? 1 : 0);
-    const gy =
-      (state.keys.has("ArrowDown") || state.keys.has("KeyS") ? 1 : 0) -
-      (state.keys.has("ArrowUp") || state.keys.has("KeyW") ? 1 : 0);
+    const grav = GRAVITY_DIRS[state.gravityDir];
 
-    updateBoat(state.boat, { x: gx, y: gy }, dt);
+    // Smoothly interpolate visual tilt angle toward target 90-degree step
+    let diff = grav.angle - state.visualTiltAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    state.visualTiltAngle += diff * Math.min(1, dt * 10);
+
+    updateBoat(state.boat, { x: grav.x, y: grav.y }, dt);
   }
 }
 
@@ -214,8 +225,37 @@ function drawLilyPad(x, y, radius, angle) {
 }
 
 /**
- * Render the clockwork pond background and active scene.
+ * Draw a clockwork gravity compass showing the current 90-degree tilt direction.
  */
+function drawGravityCompass(ctx, width, height, angle) {
+  const cx = width - 48;
+  const cy = height - 48;
+  const r = 24;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Brass bezel
+  ctx.fillStyle = "rgba(14, 28, 32, 0.8)";
+  ctx.strokeStyle = "#c9a35e";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Rotating gravity needle
+  ctx.rotate(angle);
+  ctx.fillStyle = "#f5d76e";
+  ctx.beginPath();
+  ctx.moveTo(0, r - 6);
+  ctx.lineTo(-6, -4);
+  ctx.lineTo(6, -4);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
 function render() {
   const { width, height, elapsed } = state;
 
@@ -271,8 +311,18 @@ function render() {
 
   // Render full single-screen pond environment & player boat when playing
   if (state.screen === "PLAYING") {
+    ctx.save();
+    // Subtle smooth visual tilt feedback around screen center
+    const tiltWobble = Math.sin(state.visualTiltAngle) * 0.035;
+    ctx.translate(width / 2, height / 2);
+    ctx.rotate(tiltWobble);
+    ctx.translate(-width / 2, -height / 2);
+
     renderPondEnvironment(ctx, width, height, elapsed);
     renderBoat(ctx, state.boat, width, height, elapsed);
+    ctx.restore();
+
+    drawGravityCompass(ctx, width, height, state.visualTiltAngle);
   }
 }
 
@@ -294,12 +344,34 @@ function gameLoop(timestamp) {
   state.rafId = requestAnimationFrame(gameLoop);
 }
 
+function handleKeyDown(e) {
+  if (state.screen !== "PLAYING" || e.repeat) return;
+
+  switch (e.code) {
+    case "ArrowUp":
+    case "KeyW":
+      state.gravityDir = "UP";
+      break;
+    case "ArrowDown":
+    case "KeyS":
+      state.gravityDir = "DOWN";
+      break;
+    case "ArrowLeft":
+    case "KeyA":
+      state.gravityDir = "LEFT";
+      break;
+    case "ArrowRight":
+    case "KeyD":
+      state.gravityDir = "RIGHT";
+      break;
+  }
+}
+
 function init() {
   resizeCanvas();
   bindUI();
   window.addEventListener("resize", resizeCanvas);
-  window.addEventListener("keydown", (e) => state.keys.add(e.code));
-  window.addEventListener("keyup", (e) => state.keys.delete(e.code));
+  window.addEventListener("keydown", handleKeyDown);
   state.rafId = requestAnimationFrame(gameLoop);
 }
 
