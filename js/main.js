@@ -1,6 +1,7 @@
 import { renderPondEnvironment } from "./environment.js";
 import { createBoat, updateBoat, renderBoat } from "./boat.js";
 import { createMechanisms, updateMechanisms, renderMechanisms } from "./mechanisms.js";
+import { sound } from "./audio.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -54,6 +55,7 @@ const state = {
   levelFailed: false,
   levelTime: 0,
   lastTiltTime: 0,
+  particles: [],
 };
 
 // Clockwork pond background entities
@@ -114,6 +116,8 @@ function triggerGameOver(reason) {
   state.levelFailed = true;
   state.boat.vx = 0;
   state.boat.vy = 0;
+  sound.playCollisionSound();
+  sound.playGameOverSound();
   gameOverReason.textContent = reason;
   setScreen("GAME_OVER");
 }
@@ -152,6 +156,7 @@ function updateTutorialMessage() {
 }
 function toggleSound() {
   state.soundEnabled = !state.soundEnabled;
+  sound.setMuted(!state.soundEnabled);
   const label = state.soundEnabled ? "On" : "Off";
   soundStatus.textContent = label;
   btnSound.setAttribute("aria-pressed", String(state.soundEnabled));
@@ -160,6 +165,8 @@ function toggleSound() {
 
 function bindUI() {
   document.getElementById("btn-play").addEventListener("click", () => {
+    sound.playButtonSound();
+    sound.startMusic();
     state.currentLevel = 1;
     setScreen("PLAYING");
   });
@@ -300,7 +307,29 @@ function update(dt) {
     const distToGoal = Math.hypot(state.boat.x - 815, state.boat.y - 270);
     if (distToGoal < 32 && !state.levelCompleted) {
       state.levelCompleted = true;
+      sound.playVictorySound();
       setScreen("VICTORY");
+    }
+
+    // Subtle water wake particles behind moving boat
+    if (speed > 25 && Math.random() < 0.35) {
+      state.particles.push({
+        x: state.boat.x,
+        y: state.boat.y,
+        vx: (Math.random() - 0.5) * 18,
+        vy: (Math.random() - 0.5) * 18,
+        life: 0.6,
+        maxLife: 0.6,
+        color: "rgba(180, 235, 230, 0.55)",
+      });
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
     }
   }
 }
@@ -465,6 +494,7 @@ function render() {
 
     renderPondEnvironment(ctx, width, height, elapsed, state.currentLevel);
     renderMechanisms(ctx, state.mechanisms, width, height);
+    renderParticles(ctx, width, height);
     renderBoat(ctx, state.boat, width, height, elapsed);
     ctx.restore();
 
@@ -490,6 +520,25 @@ function gameLoop(timestamp) {
   state.rafId = requestAnimationFrame(gameLoop);
 }
 
+function renderParticles(ctx, width, height) {
+  if (state.particles.length === 0) return;
+  const scale = Math.min(width / 960, height / 540);
+  const offsetX = (width - 960 * scale) / 2;
+  const offsetY = (height - 540 * scale) / 2;
+
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+  for (const p of state.particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function applyGravityTilt(nextDir) {
   if (state.screen !== "PLAYING" || !nextDir || nextDir === state.gravityDir) return;
 
@@ -504,6 +553,7 @@ function applyGravityTilt(nextDir) {
   state.lastTiltTime = now;
   state.gravityDir = nextDir;
   state.hasTiltedOnce = true;
+  sound.playTiltSound();
   if (state.tiltsRemaining !== Infinity) {
     state.tiltsRemaining -= 1;
   }
