@@ -21,6 +21,7 @@ const hudTilts = document.getElementById("hud-tilts");
 const hudTimer = document.getElementById("hud-timer");
 const hudBoatStatus = document.getElementById("hud-boat-status");
 const tutorialBanner = document.getElementById("tutorial-banner");
+const tiltControls = document.getElementById("tilt-controls");
 const gameOverReason = document.getElementById("gameover-reason");
 const soundStatus = document.getElementById("sound-status");
 const btnSound = document.getElementById("btn-sound");
@@ -52,6 +53,7 @@ const state = {
   levelCompleted: false,
   levelFailed: false,
   levelTime: 0,
+  lastTiltTime: 0,
 };
 
 // Clockwork pond background entities
@@ -105,6 +107,7 @@ function setScreen(nextScreen) {
   }
 
   tutorialBanner.classList.toggle("hidden", !isPlaying);
+  tiltControls.classList.toggle("hidden", !isPlaying);
 }
 
 function triggerGameOver(reason) {
@@ -226,6 +229,12 @@ function bindUI() {
 
   document.getElementById("btn-gameover-menu").addEventListener("click", () => {
     setScreen("MENU");
+  });
+
+  tiltControls.addEventListener("click", (e) => {
+    const btn = e.target.closest(".tilt-btn");
+    if (!btn) return;
+    applyGravityTilt(btn.dataset.dir);
   });
 
   document.getElementById("level-grid").addEventListener("click", (e) => {
@@ -481,10 +490,50 @@ function gameLoop(timestamp) {
   state.rafId = requestAnimationFrame(gameLoop);
 }
 
+function applyGravityTilt(nextDir) {
+  if (state.screen !== "PLAYING" || !nextDir || nextDir === state.gravityDir) return;
+
+  const now = performance.now();
+  if (now - state.lastTiltTime < 120) return;
+
+  if (state.tiltsRemaining <= 0) {
+    tutorialBanner.textContent = "Out of tilts! Click Restart (or press R) to try again.";
+    return;
+  }
+
+  state.lastTiltTime = now;
+  state.gravityDir = nextDir;
+  state.hasTiltedOnce = true;
+  if (state.tiltsRemaining !== Infinity) {
+    state.tiltsRemaining -= 1;
+  }
+  updateHudStats();
+}
+
 function handleKeyDown(e) {
-  if (state.screen !== "PLAYING" || e.repeat) return;
+  if (e.repeat) return;
+
+  if (e.code === "KeyM") {
+    toggleSound();
+    return;
+  }
+
+  if (e.code === "Escape") {
+    if (state.screen === "PLAYING") {
+      setScreen("PAUSED");
+      updateHudStats();
+    } else if (state.screen === "PAUSED") {
+      state.isResuming = true;
+      setScreen("PLAYING");
+    }
+    return;
+  }
+
+  if (state.screen !== "PLAYING") return;
 
   if (e.code === "KeyR") {
+    state.levelCompleted = false;
+    state.levelFailed = false;
     setScreen("PLAYING");
     return;
   }
@@ -509,19 +558,7 @@ function handleKeyDown(e) {
       break;
   }
 
-  if (!nextDir || nextDir === state.gravityDir) return;
-
-  if (state.tiltsRemaining <= 0) {
-    tutorialBanner.textContent = "Out of tilts! Click Restart (or press R) to try again.";
-    return;
-  }
-
-  state.gravityDir = nextDir;
-  state.hasTiltedOnce = true;
-  if (state.tiltsRemaining !== Infinity) {
-    state.tiltsRemaining -= 1;
-  }
-  updateHudStats();
+  applyGravityTilt(nextDir);
 }
 
 function init() {
