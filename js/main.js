@@ -1,5 +1,6 @@
 import { renderPondEnvironment } from "./environment.js";
 import { createBoat, updateBoat, renderBoat } from "./boat.js";
+import { createMechanisms, updateMechanisms, renderMechanisms } from "./mechanisms.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -34,6 +35,7 @@ const state = {
   currentLevel: 1,
   soundEnabled: true,
   boat: createBoat(),
+  mechanisms: createMechanisms(),
   gravityDir: "DOWN",
   visualTiltAngle: 0,
 };
@@ -73,6 +75,7 @@ function setScreen(nextScreen) {
   if (isPlaying) {
     hudLevelLabel.textContent = `Stage ${state.currentLevel}`;
     state.boat = createBoat();
+    state.mechanisms = createMechanisms();
     state.gravityDir = "DOWN";
     state.visualTiltAngle = 0;
   }
@@ -157,6 +160,7 @@ function update(dt) {
     state.visualTiltAngle += diff * Math.min(1, dt * 10);
 
     updateBoat(state.boat, { x: grav.x, y: grav.y }, dt);
+    updateMechanisms(state.mechanisms, state.boat, dt);
   }
 }
 
@@ -319,6 +323,7 @@ function render() {
     ctx.translate(-width / 2, -height / 2);
 
     renderPondEnvironment(ctx, width, height, elapsed);
+    renderMechanisms(ctx, state.mechanisms, width, height);
     renderBoat(ctx, state.boat, width, height, elapsed);
     ctx.restore();
 
